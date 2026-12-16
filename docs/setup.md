@@ -35,12 +35,14 @@
 
 - File konfigurasi rahasia berasal dari environment; jangan commit `.env` atau menaruh backup database dalam `public/`.
 - Pastikan storage upload berada di luar document root sebelum modul upload diaktifkan. `storage/` adalah lokasi placeholder yang tidak disajikan oleh router.
+- Import CSV menerima hingga 20 MB / 50.000 baris data; set `upload_max_filesize=20M` dan `post_max_size=24M` (atau lebih sesuai kebijakan server).
 - Gunakan HTTPS, backup database dan media, dan uji restore pada database staging.
-- Migrations awal membuat tabel inti, tetapi belum memuat data pelanggan dari dump dan belum menyediakan CRUD/import/API; fitur tersebut masuk batch lanjutan.
+- Migrasi membuat tabel inti dan staging import, tetapi tidak otomatis memuat data pelanggan dari dump. Modul pelanggan dan import CSV tersedia setelah Batch 3; kegiatan, pemrosesan foto, XLSX, dan API masih dikerjakan pada batch berikutnya.
 
 ## Verifikasi setup
 
-- `php bin/migrate.php` menampilkan `applied 001_initial_schema.sql` pada penggunaan pertama dan `skip ...` pada penggunaan berikutnya.
+- Jalankan pengujian unit ringan untuk pemetaan/header/ID CSV: `php tests/customers_test.php`.
+- `php bin/migrate.php` menampilkan `applied 001_initial_schema.sql` dan `applied 002_import_staging.sql` pada penggunaan pertama, lalu `skip ...` pada penggunaan berikutnya.
 - `php bin/create-user.php ...` membuat user dan relasi role; pembuatan akun kedua dengan email yang sama akan ditolak.
 - Login dengan akun bootstrap membuka dashboard. Logout menggunakan POST dengan token CSRF.
 - Tema gelap/terang dipilih melalui tombol di header dan disimpan di browser.

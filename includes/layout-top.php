@@ -19,6 +19,7 @@
       <span><strong>AMR &amp; Assesment</strong><small>Lisna · Operasional Lapangan</small></span>
     </a>
     <div class="top-actions">
+      <?php if (!empty($user) && can('customers.view')): ?><a class="top-link" href="/customers">Pelanggan</a><?php endif; ?>
       <button class="theme-toggle" type="button" data-theme-toggle aria-label="Ganti tema">☼ <span>Mode terang</span></button>
       <?php if (!empty($user)): ?>
         <span class="user-chip"><span class="avatar-dot"><?= e(strtoupper(substr($user['name'], 0, 1))) ?></span><span><?= e($user['name']) ?><small><?= e(ucfirst($user['role'])) ?></small></span></span>

@@ -8,7 +8,7 @@ Pengerjaan dibagi menjadi enam batch. Di akhir setiap batch, pekerjaan berhenti 
 |---|---|---|---|
 | 1 | Discovery & rancangan | Audit SQL, screenshot, CSV dan logo; putuskan arsitektur satu instansi, skema awal, hak akses, API, strategi foto, risiko import/restore; dokumentasikan rancangan dan urutan kerja. | Selesai |
 | 2 | Fondasi aplikasi | Struktur PHP native tanpa framework; konfigurasi environment; PDO; satu database dan migrasi portable; seed role/master; pembuatan akun awal aman; login/logout, session+CSRF, otorisasi dasar; layout responsif dengan tema gelap/terang; petunjuk setup. | Selesai |
-| 3 | Pelanggan & impor | Daftar/detail/tambah/edit pelanggan sesuai hak akses; pencarian ID Pel yang memilih baris paling baru meski ID berulang; import CSV semicolon/comma dengan deteksi delimiter, pemetaan kolom, preview, validasi, staging/audit dan pencegahan upload/import berulang; sort created date DESC. | Belum dimulai — menunggu persetujuan Batch 2 |
+| 3 | Pelanggan & impor | Daftar/detail/tambah/edit pelanggan sesuai hak akses; pencarian ID Pel yang memilih baris paling baru meski ID berulang; import CSV semicolon/comma dengan deteksi delimiter, pemetaan kolom, preview, validasi, staging/audit dan pencegahan upload/import berulang; sort created date DESC. | Selesai |
 | 4 | Kegiatan, form & media | Form web menurut screenshot, jenis AMR/Assesment, lookup pelanggan, pilihan kondisional dan validasi numerik, koordinat, foto multi-slot; simpan/edit/detail/list kegiatan; kompres foto sisi max 1024px, JPEG quality 30%, metadata dihapus; path/nama relatif kompatibel. | Belum dimulai |
 | 5 | Laporan, XLSX & API Android | Ekspor pelanggan penuh dan kegiatan rentang tanggal sebagai XLSX asli; API `/api/v1` JSON, autentikasi token, sinkron pelanggan, CRUD kegiatan, upload foto, validasi/status code, idempotency dan dokumentasi endpoint. | Belum dimulai |
 | 6 | Pengujian & operasional | Uji PHP 7.3, MariaDB 10.11/MySQL 8, seluruh role, keamanan, alur data, impor/redundansi, foto, XLSX dan API; rapikan panduan deployment, backup, pemulihan staging serta rilis. | Belum dimulai |
@@ -44,12 +44,30 @@ Pengerjaan dibagi menjadi enam batch. Di akhir setiap batch, pekerjaan berhenti 
 - `includes/` template layout, login, dashboard, 404
 - `docs/setup.md`, `README.md`, `design.md`, `progress.md`
 
-### Pemeriksaan dan batasan batch
+## Batch 3 — Pelanggan & impor (selesai)
 
-- `git diff --check` lulus; seluruh berkas PHP diperiksa dengan parser PHP yang dikonfigurasi untuk sintaks 7.3, dan JavaScript lulus `node --check`.
-- Runtime PHP, PDO MySQL, dan server database tidak tersedia pada sandbox saat batch ini; karena itu native `php -l`, eksekusi migrasi dan login terhadap MariaDB/MySQL belum dapat dijalankan di sini. Ikuti `docs/setup.md` untuk menjalankan verifikasi saat runtime tersedia.
-- Batch ini belum mengimplementasikan CRUD pelanggan, import CSV, CRUD kegiatan, pemrosesan foto, XLSX, atau endpoint API; itu merupakan ruang lingkup batch berikutnya.
+- Menambahkan halaman daftar pelanggan dengan pencarian ID Pel/nama/nomor meter, pagination, penanda jumlah versi untuk ID Pel berulang, dan pengurutan `created_at DESC, id DESC`.
+- Menambahkan tambah, detail, edit, serta soft-delete pelanggan. Hak akses ditegakkan di route: staff dapat tambah/edit, admin dan superadmin dapat tambah/edit/hapus; petugas tidak dapat mengelola pelanggan.
+- Menambahkan field mapping `ID PELANGGAN`, `NAME`, `ADDRESS`, tarif/daya, meter, modem, GSM, berkas, box dan map; alias header CSV legacy bahasa Indonesia juga didukung.
+- Import CSV dipisah tahap validasi/preview dan apply. Mendukung comma/semicolon, UTF-8/BOM, menolak file >20 MB, serta menampilkan rekap baris valid/bermasalah, perkiraan insert/update dan sampel error.
+- CSV diproses per baris ke tabel staging; file identik dikenali dengan SHA-256 dan unique key DB. Baris kosong dilewati; ID Pel ganda dalam file ditandai, semua baris yang konflik dilewati. ID berulang yang sudah ada di database tetap disimpan; hanya record aktif terbarunya yang diperbarui.
+- Apply berjalan dalam transaksi, menggunakan file sebagai snapshot terbaru setelah konfirmasi, memperbarui versi pelanggan terbaru atau menambah pelanggan baru, tidak menghapus data, mencatat hasil dan audit; baris tanpa perubahan dilaporkan sebagai tidak berubah.
+- ID Pel disimpan sebagai teks; notasi ilmiah dengan presisi di bawah 12 digit ditolak karena angka yang sudah dibulatkan Excel tidak dapat dipulihkan dengan aman.
+- Header pelanggan pada contoh diinspeksi; contoh import memiliki sembilan baris data berisi dan banyak baris kosong, yang importer lewatkan.
+
+### File utama Batch 3
+
+- `app/customers.php`, `app/customer_actions.php`, `app/customer_import.php`
+- `database/migrations/002_import_staging.sql`
+- `public/index.php`, `public/assets/app.css`, `includes/customer-*.php`, `includes/customers-index.php`
+- `design.md`, `progress.md`
+
+### Pemeriksaan dan batasan Batch 3
+
+- `git diff --check` lulus; semua berkas PHP diperiksa parser dengan target sintaks PHP 7.3, JavaScript lulus `node --check`, dan file migrasi diperiksa pemisahan statement SQL.
+- Runtime PHP, PDO MySQL, dan server database tidak tersedia di sandbox; migrasi, transaksi import, query, dan browser flow belum dijalankan terhadap MariaDB/MySQL. Ikuti `docs/setup.md` pada lingkungan runtime.
+- Ekspor XLSX dan API belum ada; keduanya tetap pada Batch 5. Form kegiatan/foto ada di Batch 4.
 
 ### Status
 
-Batch 2 selesai. Berhenti menunggu konfirmasi pengguna sebelum memulai **Batch 3 — Pelanggan & impor**.
+Batch 3 selesai dan sudah didorong ke branch aktif. Berhenti menunggu persetujuan pengguna sebelum memulai **Batch 4 — Kegiatan, form & media**.

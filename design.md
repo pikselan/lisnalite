@@ -38,10 +38,10 @@ Tetap satu database. Fondasi skema pada `database/migrations/001_initial_schema.
 - `activity_types`: jenis kegiatan berkategori AMR/ASSESSMENT (satu database, satu alur login).
 - `activities`: relasi pelanggan/jenis, waktu dan petugas, snapshot pelanggan saat kunjungan, koordinat, data pemeriksaan/pengukuran, kondisi dan detail pergantian. Field sumber legacy yang perlu dipertahankan akan dipetakan saat Batch 3/4 migrasi data.
 - `activity_photos`: path file relatif, MIME/ukuran, dan slot foto unik per kegiatan; target kompatibilitas field/path dump diperhatikan pada modul media.
-- `import_batches`: audit checksum/status/rekap impor; `source_system` + `source_record_id` disiapkan sebagai kunci pemetaan sumber unik yang nullable. `api_tokens` menyimpan token hash dengan expiry/revoke; `audit_logs` mencatat jejak perubahan.
+- `import_batches` dan `import_batch_rows`: audit batch/checksum dan staging CSV baris per baris, status validasi, error, serta referensi pelanggan setelah apply. `source_system` + `source_record_id` pada tabel inti disiapkan sebagai kunci pemetaan sumber legacy yang nullable. `api_tokens` menyimpan token hash dengan expiry/revoke; `audit_logs` mencatat jejak perubahan.
 - `schema_migrations` mencatat migrasi yang sudah dijalankan; migrasi menggunakan `utf8mb4_unicode_ci` dan `InnoDB` untuk MariaDB 10.11/MySQL 8.
 
-Semua daftar pelanggan/kegiatan pada halaman default harus diurutkan `created_at DESC` (tie-breaker `id DESC`), dengan pagination. Pencarian pelanggan tidak mengasumsikan ID Pel unik. Bila pelanggan dengan ID Pel sama punya beberapa baris, form mengambil yang paling baru tanpa menutupi histori di halaman pengelolaan. Data default legacy belum diimpor oleh Batch 2.
+Semua daftar pelanggan/kegiatan pada halaman default harus diurutkan `created_at DESC` (tie-breaker `id DESC`), dengan pagination. Pencarian pelanggan tidak mengasumsikan ID Pel unik. Bila pelanggan dengan ID Pel sama punya beberapa baris, form mengambil yang paling baru tanpa menutupi histori di halaman pengelolaan. Data dari dump SQL legacy belum diimpor; Batch 3 hanya menangani file CSV pelanggan terbaru yang dipilih pengguna.
 
 ## 4. Hak akses
 
@@ -75,6 +75,8 @@ Validasi tipe gambar dari konten/MIME, dimensi, ukuran dan jumlah slot; nama aca
 
 ### Spreadsheet
 Format keluaran benar-benar `.xlsx`, bukan rename CSV. Implementasi direncanakan sebagai writer OpenXML/ZIP kompatibel PHP 7.3 (memerlukan ekstensi ZIP) atau pustaka spreadsheet tanpa framework bila lingkungan target tidak menyediakan ZIP. Nilai ID Pel, nomor meter/modem, nomor BA diperlakukan sebagai string, tanggal diekspor sebagai tanggal/teks konsisten, sel formula dari masukan dinetralkan, dan nama sheet/kolom dijaga kompatibel.
+
+Batch 3 menyediakan CSV import pelanggan dengan deteksi delimiter koma/titik koma, BOM UTF-8, pemetaan alias header dari contoh, staging di database, checksum batch, validasi dan preview sebelum transaksi apply. Baris kosong dilewati; duplikat ID Pel di file yang sama ditandai dan semua baris konflik tersebut dilewati; ID berulang pada database tidak dihapus dan hanya versi terkini yang diperbarui. Tidak tersedia timestamp sumber pada CSV, sehingga apply memerlukan konfirmasi bahwa file merupakan snapshot terbaru. Input ID dalam notasi ilmiah hanya diterima jika presisi minimal 12 digit; nilai yang mungkin telah dibulatkan Excel ditolak untuk menghindari salah mengaitkan pelanggan.
 
 ## 6. Kebijakan impor dan pencegahan redundansi
 
