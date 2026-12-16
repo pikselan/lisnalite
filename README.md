@@ -10,7 +10,7 @@ Pengerjaan dilakukan per batch dan menunggu konfirmasi pengguna di antara batch.
 
 - PHP 7.3 atau lebih baru dengan PDO MySQL; ekstensi GD diperlukan untuk kompresi foto, ekstensi ZIP dapat digunakan untuk XLSX.
 - MariaDB 10.11 atau MySQL 8; database tunggal untuk instansi ini.
-- Detail instalasi dan kredensial bootstrap akan ditambahkan pada batch implementasi.
+- Fondasi login, konfigurasi, dan schema migration tersedia. Petunjuk setup ada di [`docs/setup.md`](docs/setup.md).
 
 ## Referensi yang sudah dianalisis
 

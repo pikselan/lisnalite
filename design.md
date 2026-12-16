@@ -1,6 +1,6 @@
 # Rancangan Sistem — AMR dan Assesment Lisna
 
-**Status:** rancangan awal (Batch 1). Implementasi berikutnya hanya diteruskan setelah persetujuan batch ini.
+**Status:** rancangan baseline (Batch 1) dengan fondasi PHP/schema Batch 2 sudah diimplementasikan. Pengerjaan dihentikan di akhir setiap batch sampai pengguna menyetujui kelanjutan.
 
 ## 1. Sasaran dan batasan
 
@@ -31,17 +31,17 @@ Logo yang diunggah disalin menjadi `public/assets/logo.png`. Path foto legacy te
 
 ## 3. Model data target
 
-Tetap satu database, dengan tabel inti berikut (nama final dapat disesuaikan saat migration batch):
+Tetap satu database. Fondasi skema pada `database/migrations/001_initial_schema.sql` menggunakan tabel bernama `users`, `roles`, `user_roles`, `customers`, `activity_types`, `activities`, `activity_photos`, `import_batches`, `api_tokens`, `audit_logs`, `login_attempts`, dan `schema_migrations`.
 
-- `users`, `roles`, `user_roles`: akun internal dan empat role (`superadmin`, `admin`, `staff`, `petugas`). Password hash modern; sesi web aman dan token API disimpan sebagai hash.
-- `customers`/tabel kompatibel `pelanggans`: identitas dan atribut pelanggan, ID pelanggan disimpan string. Baris historis/duplikat diperbolehkan; lookup ID Pel memilih versi terkini berdasarkan `updated_at DESC, created_at DESC, id DESC` dan menyajikan timestamp sumber.
-- `activity_types`/`kegiatans`: kategori kegiatan AMR/Assesment ditambah nama jenis kegiatan legacy.
-- `activities`/`data_kegiatans`: relasi pelanggan/jenis, waktu dan petugas, snapshot pelanggan saat kunjungan, koordinat, data pemeriksaan/pengukuran, kondisi, dan `kegiatan_jenis` legacy.
-- Foto dapat disimpan pada kolom slot yang kompatibel dengan dump (`foto_kwh`, `foto_mcb`, `foto_box_app`, `foto_modem`, `foto_ba`, `foto_bangunan`, `foto_1`…`foto_4`) atau tabel lampiran yang terhubung sambil tetap menyediakan path kompatibilitas. Keputusan akhir dibuat saat migrasi agar semua slot screenshot terwakili.
-- `import_batches` dan `import_staging`/`legacy_import_map`: audit batch sumber, checksum, baris valid/gagal, identitas sumber, serta pemetaan ID legacy. Ini menjaga impor dapat diulang tanpa menggandakan data.
-- `api_tokens` (atau tabel kredensial token terpisah): token acak, hanya hash yang tersimpan, masa berlaku/pencabutan.
+- `users`, `roles`, `user_roles`: akun internal dan empat role (`superadmin`, `admin`, `staff`, `petugas`). Password disimpan sebagai hash; sesi web dan kebijakan role diperiksa server-side; token API menyimpan hash.
+- `customers`: identitas dan atribut pelanggan; ID pelanggan disimpan sebagai string dan sengaja bukan unique. Baris histori/duplikat diperbolehkan; lookup ID Pel memilih versi terkini berdasarkan `updated_at DESC, created_at DESC, id DESC` dan menyajikan timestamp sumber.
+- `activity_types`: jenis kegiatan berkategori AMR/ASSESSMENT (satu database, satu alur login).
+- `activities`: relasi pelanggan/jenis, waktu dan petugas, snapshot pelanggan saat kunjungan, koordinat, data pemeriksaan/pengukuran, kondisi dan detail pergantian. Field sumber legacy yang perlu dipertahankan akan dipetakan saat Batch 3/4 migrasi data.
+- `activity_photos`: path file relatif, MIME/ukuran, dan slot foto unik per kegiatan; target kompatibilitas field/path dump diperhatikan pada modul media.
+- `import_batches`: audit checksum/status/rekap impor; `source_system` + `source_record_id` disiapkan sebagai kunci pemetaan sumber unik yang nullable. `api_tokens` menyimpan token hash dengan expiry/revoke; `audit_logs` mencatat jejak perubahan.
+- `schema_migrations` mencatat migrasi yang sudah dijalankan; migrasi menggunakan `utf8mb4_unicode_ci` dan `InnoDB` untuk MariaDB 10.11/MySQL 8.
 
-Semua daftar pelanggan/kegiatan pada halaman default diurutkan `created_at DESC` (tie-breaker `id DESC`), dengan pagination. Pencarian pelanggan tidak mengasumsikan ID Pel unik. Bila pelanggan dengan ID Pel sama punya beberapa baris, form mengambil yang paling baru tanpa menutupi histori di halaman pengelolaan.
+Semua daftar pelanggan/kegiatan pada halaman default harus diurutkan `created_at DESC` (tie-breaker `id DESC`), dengan pagination. Pencarian pelanggan tidak mengasumsikan ID Pel unik. Bila pelanggan dengan ID Pel sama punya beberapa baris, form mengambil yang paling baru tanpa menutupi histori di halaman pengelolaan. Data default legacy belum diimpor oleh Batch 2.
 
 ## 4. Hak akses
 
